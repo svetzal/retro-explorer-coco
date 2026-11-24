@@ -337,7 +337,29 @@ SMOOTHY and its correction, and its PDF 87 locates the October 1992 articles.
 - Read the continuation pages and look for later corrections before you rely
   on an article.
 
+## Cache a web reference
+
+The [resource manifest](../../resources.json) lists web sources alongside PDFs.
+A web entry gives its citation, access date and scope. It can include a checked
+Wayback link. To let setup cache the source, set `content.url` to the direct
+file URL. Set `content.format` to `html` for a web page or `txt` for plain text
+or code. For a GitHub source file, use a raw URL for a specific commit.
+
+```sh
+uv run python scripts/setup.py --resource sock-gime-registers
+```
+
+Setup saves the original file in `local/references/<id>/` and links to it in
+`local/INDEX.md`. Read HTML and code as text. Cite the source URL and the
+relevant section or lines. Setup reuses the local file on the next run.
+To get a fresh copy from the same URL, remove the cached file.
+
+Use a web entry without `content` for a citation that setup cannot download.
+Use `--pages FIRST:LAST` for PDF conversion.
+
 ## Find the relevant passage
+
+For a PDF, use these steps.
 
 1. Read `local/INDEX.md` to choose a book and check converted-page coverage.
 
@@ -383,8 +405,8 @@ The original PDF remains available when the saved images are not enough.
 
 ## When the reference is not ready
 
-A manifest entry or an index entry marked "not converted" is not available
-reference content. Read the setup instructions. Obtain the selected book.
+The index shows which sources have local copies. Read the setup instructions
+to retrieve a source or convert PDF pages.
 
 If only a sample range is converted, inspect the PDF contents/index or convert
 those opening pages to locate the needed chapter. Then convert that range.

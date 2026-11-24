@@ -142,5 +142,47 @@
     "title": "Color Basic Unravelled II (Spectral Associates; revised by Walter K. Zydhek, 1999)",
     "url": "https://colorcomputerarchive.com/repo/Documents/Books/Unravelled%20Series/color-basic-unravelled.pdf",
     "sha256": "3c1bc329f2371382b163f51755d71fa603b88b3c861b5286cee8efd5aa258c34"
+  },
+  {
+    "id": "sock-gime-registers",
+    "kind": "web",
+    "title": "Sock's GIME register reference",
+    "citation": "John Kowalski (Sock Master), undated.",
+    "accessed": "2026-11-24",
+    "notes": "Register notes from a CoCo 3 developer. The video sections cover display modes, palettes and horizontal and vertical offsets.",
+    "url": "https://www.6809.org.uk/twilight/sock/gime.html",
+    "archive_url": "https://web.archive.org/web/20211201002932/http://users.axess.com/twilight/sock/gime.html",
+    "content": {
+      "format": "html",
+      "url": "https://www.6809.org.uk/twilight/sock/gime.html"
+    }
+  },
+  {
+    "id": "sock-coco-demos",
+    "kind": "web",
+    "title": "Sock Master's CoCo Demos Page",
+    "citation": "John Kowalski (Sock Master), undated.",
+    "accessed": "2026-11-24",
+    "notes": "The demo author describes the Boink Bouncing Ball and Moon demos. The Moon entry describes independently scrolling screen areas and software sprites.",
+    "url": "https://www.6809.org.uk/twilight/sock/cocofile/demo.html",
+    "archive_url": "https://web.archive.org/web/20211201002930/http://users.axess.com/twilight/sock/cocofile/demo.html",
+    "content": {
+      "format": "html",
+      "url": "https://www.6809.org.uk/twilight/sock/cocofile/demo.html"
+    }
+  },
+  {
+    "id": "dynosprite-renderer",
+    "kind": "web",
+    "title": "DynoSprite software sprite code",
+    "citation": "Richard Goedeken. DynoSprite, GitHub commit of 2024-02-16.",
+    "accessed": "2026-11-24",
+    "notes": "The CoCo 3 assembly saves background pixels when it draws sprites. The erase routine restores the background in the offscreen buffer.",
+    "url": "https://github.com/richard42/dynosprite/blob/a326f7384c763836954ef1fd7ff8d60494eda151/engine/graphics-sprite.asm",
+    "archive_url": "https://web.archive.org/web/20260416123810/https://github.com/richard42/dynosprite",
+    "content": {
+      "format": "txt",
+      "url": "https://raw.githubusercontent.com/richard42/dynosprite/a326f7384c763836954ef1fd7ff8d60494eda151/engine/graphics-sprite.asm"
+    }
   }
 ]

@@ -1,5 +1,7 @@
 # Changelog
 
+<!-- markdownlint-configure-file { "MD024": { "siblings_only": true } } -->
+
 This file lists the changes to the starter in each release. The format is
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version numbers
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version
@@ -7,6 +9,13 @@ is in `pyproject.toml`. Each SYSTEM session adds its changes here before it
 ends. [The system guide](guidance/starter/system.md) gives the procedure.
 
 ## [Unreleased]
+
+## [0.5.0] - 2026-11-24
+
+### Added
+
+- Use `setup.py --resource ID` to cache HTML, plain text and source code.
+  The local reference index links to the saved file and any Wayback copy.
 
 ## [0.4.2] - 2026-11-17
 

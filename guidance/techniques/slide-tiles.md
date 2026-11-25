@@ -124,14 +124,66 @@ same checkpoints, and compare the WAV lengths.
 
 These are emulator results. They are not measured on a physical CoCo 3.
 
+## Start the next draw sooner
+
+**Measured in XRoar.** [Evolve's smooth build][evolve] starts the next
+slide draw after the write to `$FF9D`. The standard build waits for
+one more VBORD. In the pinned XRoar 1.13.1, VBORD ends the active
+display. The native display base reloads after vertical sync.
+This follows `do_vb_irq` in `src/tcc1014/tcc1014.c`. The Tandy
+service manual gives the registers but leaves the reload time open.
+[Tandy, PDF 11 and 13][evolve-gime]
+
+A crowded left move had ten moving creatures. The table counts fields
+from the first slide position through the last field before the merge.
+The 6809 and 6309 both ran at the fast rate.
+
+| Build | Slide positions | 6309 fields | 6809 fields |
+| --- | ---: | ---: | ---: |
+| Standard wait | 4 | 21 | 36 |
+| Start after the flip | 4 | 17 | 32 |
+| Start after the flip | 6 | 20 | 40 |
+| Start after the flip | 8 | 25 | 49 |
+
+The six-position build showed each slide position. Its six
+checkpoints matched every board pixel on both targets. Frame-by-frame
+inspection of the recording found only those positions during the
+measured slide. A control that wrote into the shown screen produced
+partial pictures. The regular `smooth-rules` check compares the
+finished screens and the mixer's sound.
+
+### Repeat the crowded move
+
+Copy Evolve into an ignored folder. Replace its `STEPS` in `demo.py`
+with the following sequence. It uses the first left move from the
+`rules` fixture.
+
+```python
+STEPS = [
+    (0, "board", "1111/1120/0303/0222"),
+    (0, "caption", "merge"),
+    (20, "move", "L", 2, "2210/2200/4000/3200"),
+    (240, "end"),
+]
+```
+
+For the standard comparison, build with `QUICKDEMO` alone. For
+six positions, add `SMOOTH_SLIDE`. Record five seconds with
+`coco.py record`. Step through the recording one field at a time.
+Count the fields from the first new position to the merge.
+
+For the board pixels, set the checkpoint to `slide_shown`.
+Run `coco.py snapshot --video` for each position.
+
+The short wait is an option in Evolve. Test it on a physical GIME
+before you rely on it there. The earliest safe write to the old page
+is still open.
+
 ## Faster slides that are not tested
 
 - A third screen. The program can then draw while the display can still
   show the old screen, so the extra field after each flip goes. Each trail
   becomes three steps of travel.
-- A shorter wait after the flip. The instant at which the GIME loads `$FF9D`
-  is an open question. Read
-  [what the sources do not settle](animation.md#what-the-sources-do-not-settle).
 - Fewer steps for a move with many moving tiles.
 
 ## Sources
@@ -151,3 +203,6 @@ These are emulator results. They are not measured on a physical CoCo 3.
 [tepolt-67]: <https://colorcomputerarchive.com/repo/Documents/Books/Assembly%20Language%20Programming%20for%20the%20CoCo3%20%281987%29%20%28Laurence%20A%20Tepolt%29.pdf#page=67>
 [tfm]: <https://colorcomputerarchive.com/repo/Documents/Microprocessors/HD6309/HD63B09EP%20Technical%20Reference%20Guide.pdf#page=34>
 [book]: <https://colorcomputerarchive.com/repo/Documents/Books/The%206309%20Book%20%28Burke%20%26%20Burke%29.pdf#page=209>
+
+[evolve]: ../../projects/evolve/README.md#try-six-slide-positions
+[evolve-gime]: <https://colorcomputerarchive.com/repo/Documents/Manuals/Hardware/Color%20Computer%203%20Service%20Manual%20(Tandy).pdf#page=11>

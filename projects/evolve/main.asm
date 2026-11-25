@@ -125,7 +125,11 @@ fill24  macro
         std 20,x
         std 22,x
         endm
-GSTEPS  equ 4                       steps of a slide (lerp divides by 4)
+        ifdef SMOOTH_SLIDE
+GSTEPS  equ 6
+        else
+GSTEPS  equ 4
+        endc
 * A creature that moves: level, cell column and row from (1, 2) and to
 * (3, 4), the column that screens A and B show (5, 6), the row that they
 * show (7, 8), the square from (9) and to (10).
@@ -740,7 +744,12 @@ gset    lda 1,u                     keep the squares in bytes 9 and 10
         lda #1
         sta gk
 gloop   lbsr gstep
+        ifdef SMOOTH_SLIDE
+        lbsr flip_slide
+        else
         lbsr flip
+        endc
+slide_shown
         lda gk
         cmpa #GSTEPS
         beq gend
@@ -845,8 +854,38 @@ gwhere  lda 1,u
         bsr lerp
         sta gy
         rts
-* lerp: A (from) + (B (to) - A) * gk / GSTEPS, in unsigned bytes. GSTEPS
-* is 4.
+* lerp: A (from) + (B (to) - A) * gk / GSTEPS, in unsigned bytes.
+* Round the distance toward the starting position.
+        ifdef SMOOTH_SLIDE
+lerp    pshs a,x
+        cmpb ,s
+        blo six_down
+        subb ,s
+        tfr b,a
+        bsr six_offset
+        adda ,s+
+        puls x,pc
+six_down
+        pshs b
+        suba ,s+
+        bsr six_offset
+        nega
+        adda ,s+
+        puls x,pc
+six_offset
+        ldb gk
+        cmpb #GSTEPS
+        beq six_end
+        ldx #six_weights
+        ldb b,x
+        mul
+six_end rts
+* Each weight is ceil(256*k/6). For the board's possible distances
+* (0, 28, 56, 84, 48, 96, 144), the high byte gives floor(distance*k/6).
+* Step 6 returns the full distance.
+six_weights
+        fcb 0,43,86,128,171,214
+        else
 lerp    pshs a
         cmpb ,s
         bhs lup
@@ -873,6 +912,7 @@ lup     subb ,s                     to >= from: from + (to - from) * gk / 4
         addb ,s+
         tfr b,a
         rts
+        endc
 
 * erase: the trail of the creature at U on this screen: from the place
 * that this screen shows (gox, goy) to gx, gy, on the side that the
@@ -1573,13 +1613,27 @@ fgt     sta ,y+
         bne fgt
         rts
 
-* flip: show the screen that was just drawn, in the vertical blank. Set the
-* square colour of the phase at the same time. Then wait one more VBORD,
-* so that the old screen is no longer shown before it is drawn.
-flip    lda $FF92                   clear an old VBORD
-fwait1  lda $FF92
-        bita #%00001000
-        beq fwait1
+* flip: show the completed screen at VBORD. Wait one more field
+* before drawing into the old screen in the standard build.
+flip    bsr publish_page
+        lbsr field
+        bra exchange_pages
+        ifdef SMOOTH_SLIDE
+* SMOOTH_SLIDE reuses the old screen at the end of the active display.
+* This timing has evidence from XRoar. The GIME latch needs a hardware check.
+flip_slide
+        bsr publish_page
+        endc
+exchange_pages
+        ifndef ONE_SCREEN
+        lda back
+        eora #1
+        sta back
+        endc
+        rts
+
+publish_page
+        lbsr field
         lda #VIEWA
         tst back
         beq fshow
@@ -1589,16 +1643,6 @@ fshow   sta $FF9D
         ldb phase
         lda b,x
         sta $FFB1
-        lda $FF92
-fwait2  lda $FF92
-        bita #%00001000
-        beq fwait2
-        ifndef ONE_SCREEN
-* ONE_SCREEN is a fault for the check only: it draws on the shown screen.
-        lda back
-        eora #1
-        sta back
-        endc
         rts
 
 * clear: make the four pages of the screen at bpage black.

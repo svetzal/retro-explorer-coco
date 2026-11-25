@@ -43,6 +43,15 @@ audio = true
 at = "sample"
 letters = { U = "up", D = "down", L = "left", R = "right", F = "space" }
 
+# The shorter wait is an XRoar-tested option for slides.
+[variants.smooth]
+defines = ["SMOOTH_SLIDE"]
+
+# Use the same crowded moves and merge sounds as the rules check.
+[variants.smooth-rules]
+keys = "keys.txt"
+defines = ["SMOOTH_SLIDE", "LAYOUT", "RULES", "FIRST_EMPTY"]
+
 # The main build gets no keys: it must stay at the title screen.
 # The play build is the same program, with play.txt through the keyboard.
 [variants.play]

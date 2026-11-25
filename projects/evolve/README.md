@@ -71,6 +71,23 @@ recording). A lab measured the method. Read
 
 A press of a key during a slide has no effect.
 
+### Try six slide positions
+
+Run the `smooth` build in XRoar from the starter folder.
+
+```sh
+uv run python scripts/coco.py run projects/evolve --variant smooth
+```
+
+Add `--target coco3-6809` for the 6809. This build uses six positions
+and starts the next draw after the flip. The standard build uses four
+positions and waits an extra field after each flip.
+
+On the crowded move, the 6309 shows six positions in 20 fields. The
+standard build shows four positions in 21 fields. The 6809 uses four
+more fields for the six positions. See the [timing method][slide-timing].
+The shorter wait has evidence from XRoar. Physical GIME timing is open.
+
 ## The rules of a move
 
 - One press of one arrow key makes one move. A held arrow does not repeat.
@@ -348,7 +365,7 @@ In order of importance:
 uv run python scripts/coco.py check projects/evolve
 ```
 
-The check runs seven builds on each of the two targets, `coco3` (the 6309)
+The check runs nine builds on each of the two targets, `coco3` (the 6309)
 and `coco3-6809`. The model is the same for both: the two CPUs must make the
 same screens and the same sounds.
 
@@ -364,9 +381,9 @@ rendered picture of the shown screen. The rendered picture shows the colour
 of the squares.
 
 After a move, both screens must hold the new picture. The slide flips the
-screens 6 times, so the screen that was shown is shown again. A trail that
-the slide leaves on either screen fails the check. The check does not see
-the steps of a slide.
+screens an even number of times. The display returns to the screen it
+showed before the move. A trail on either screen fails the check. The
+check does not see the steps of a slide.
 
 At each stop, the check also records XRoar's mixer output from the start.
 The model gives each sound that started up to that scan. The check finds the
@@ -385,6 +402,8 @@ before the next sound starts. The `demo` build has one: the loss and the win.
 | --- | --- | --- | --- |
 | main | none | none | The title screen. No change without keys. |
 | `play` | none | [play.txt](play.txt) | Space on the title, then seven moves of the game that you play, with the random microbes. |
+| `smooth` | `SMOOTH_SLIDE` | none | Title screen with six-position slides. |
+| `smooth-rules` | `SMOOTH_SLIDE`, `LAYOUT`, `RULES`, `FIRST_EMPTY` | [keys.txt](keys.txt) | The same rules and sound checks with six slide positions. |
 | `rules` | `LAYOUT`, `RULES`, `FIRST_EMPTY` | [keys.txt](keys.txt) | The rules of a move, the score, and the keys. |
 | `win` | `LAYOUT`, `WIN`, `FIRST_EMPTY` | [win.txt](win.txt) | The human wins, with its banner. No moves after it. Space starts a new game, and the banner goes. The best score stays. |
 | `lose` | `LAYOUT`, `LOSE`, `FIRST_EMPTY` | [lose.txt](lose.txt) | A press that changes nothing. A full board with no pair loses, with its banner. No moves after it. Space. |
@@ -488,3 +507,5 @@ Technical Reference Guide, PDF 12, says that it can. The 6309 Book, PDF 230,
 says that the interrupt waits until the transfer ends. The program keeps
 each `TFM` to 256 bytes or fewer, so either way a sound edge waits at most
 0.87 ms. This question is open. The 6809 build has no `TFM`.
+
+[slide-timing]: ../../guidance/techniques/slide-tiles.md#start-the-next-draw-sooner

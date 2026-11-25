@@ -77,6 +77,8 @@ BUILDS = {
     "demo": ("", None, True),
     "demoexit": ("demoexit.txt", None, True),
 }
+BUILDS.update(smooth=BUILDS[""])
+BUILDS["smooth-rules"] = BUILDS["rules"]
 # The demo's words and keys: palette registers.
 WORD_INK, KEY_OFF, KEY_ON = WHITE, 2, 7
 

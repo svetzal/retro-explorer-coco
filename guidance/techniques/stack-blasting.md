@@ -165,13 +165,13 @@ The rates are approximate picture updates per second.
 
 | Build | Sprite | Cycles | CoCo 1, 2, 2B | CoCo 3 |
 | --- | --- | ---: | ---: | ---: |
-| Main | 64 × 64 | 5,047 | 60 | 60 |
-| Large | 96 × 96 | 9,918 | 60 | 60 |
-| Tall | 100 × 120 | 12,549 | 60 | 60 |
-| Wide, early start | 116 × 115 | 14,145 | 60 | 60 |
-| Wide, delayed start | 116 × 115 | 14,145 | 30 | 60 |
-| Giant, early start | 100 × 132 | 13,787 | 60 | 60 |
-| Indexed | 100 × 120 | 22,416 | 30 | 30 |
+| Main | 64 × 64 | 5,049 | 60 | 60 |
+| Large | 96 × 96 | 9,920 | 60 | 60 |
+| Tall | 100 × 120 | 12,551 | 60 | 60 |
+| Wide, early start | 116 × 115 | 14,147 | 60 | 60 |
+| Wide, delayed start | 116 × 115 | 14,147 | 30 | 60 |
+| Giant, early start | 100 × 132 | 13,789 | 60 | 60 |
+| Indexed | 100 × 120 | 22,418 | 30 | 30 |
 
 The indexed comparison uses unrolled loads and stores with fixed offsets.
 It draws the same pixels as the tall build. The stack copy saves 44%

@@ -69,5 +69,5 @@ video = true
 checkpoint = "published"
 unreachable = "sprite_table"
 # All phases, wall reversals and enough time to detect missed fields.
-frames = [1, 2, 3, 6, 7, 22, 63, 76, 80, 100, 132]
+frames = [1, 2, 3, 6, 7, 22, 63, 76, 80, 100, 132, 133, 134]
 emulated_seconds = 12

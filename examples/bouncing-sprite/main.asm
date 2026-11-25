@@ -151,7 +151,9 @@ erase_exposed
         ldb page
         ldx #previous_y
         lda b,x
-        bmi erase_done
+* Row 128 is valid. Only $FF marks a page with no old sprite.
+        cmpa #$FF
+        beq erase_done
         lda ypos
         suba b,x
         beq erase_done

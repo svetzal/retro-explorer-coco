@@ -1,0 +1,73 @@
+# Settings for scripts/coco.py. Paths are relative to this folder.
+source = "main.asm"
+prepare = "prepare.py"
+
+# The first target is the default. Firmware is checked against roms.json.
+[targets.coco1]
+machine = "cocous"
+cpu = "6809"
+tv = "ntsc"
+vdg = "6847"
+ram_kib = 32
+basic = "bas11.rom"
+extended = "extbas11.rom"
+
+[targets.coco2]
+machine = "cocous"
+cpu = "6809"
+tv = "ntsc"
+vdg = "6847"
+ram_kib = 32
+basic = "bas12.rom"
+extended = "extbas11.rom"
+
+[targets.coco2b]
+machine = "coco2bus"
+cpu = "6809"
+tv = "ntsc"
+vdg = "6847t1"
+ram_kib = 32
+basic = "bas13.rom"
+extended = "extbas11.rom"
+
+# Each colour code on the CoCo 3 selects a palette register that BASIC loads.
+# The program keeps them.
+[targets.coco3]
+machine = "coco3"
+cpu = "6809"
+tv = "ntsc"
+vdg = "gime1986"
+ram_kib = 128
+extended = "coco3.rom"   # XRoar loads the single CoCo 3 ROM as -extbas
+
+[memory]
+at = { start = 0x1C01, sprite_table = 0x4400 }
+below = { code_end = 0x23FF, last = 0x7E00 }
+
+[variants.large]
+defines = ["LARGE"]
+
+[variants.tall]
+defines = ["TALL"]
+
+[variants.wide]
+defines = ["WIDE", "EARLY"]
+
+[variants.wide-delayed]
+defines = ["WIDE"]
+
+[variants.giant]
+defines = ["GIANT", "EARLY"]
+
+[variants.indexed]
+defines = ["TALL", "INDEXED"]
+
+[capture]
+video = true
+
+[check]
+checkpoint = "published"
+unreachable = "sprite_table"
+# All phases, wall reversals and enough time to detect missed fields.
+frames = [1, 2, 3, 6, 7, 22, 63, 76, 80, 100, 132]
+emulated_seconds = 12

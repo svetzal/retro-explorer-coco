@@ -7,6 +7,7 @@ questions.
 
 | I want to… | Read | Current evidence |
 | --- | --- | --- |
+| Move a sprite one pixel at a time | [Bounce a sprite](stack-blasting.md#bounce-a-sprite) | [Bouncing sprite](../../examples/bouncing-sprite/README.md) checks four offsets and 60 updates per second with a 100 × 132 sprite in XRoar. |
 | Fill or copy blocks with the 6809 stack | [Stack blasting](stack-blasting.md) | [Stack blasting example](../../examples/stack-blasting/README.md) on CoCo 1, 2, 2B and 3. Screen bytes, bounds, rendered frames and emulated timing. |
 | Animate objects without showing unfinished frames, or decide what to redraw | [Plan animation and redraw](animation.md) | [Page flip](../../examples/page-flip/README.md) on CoCo 1, 2, 2B and 3, with a GIME variant for CoCo 3: rendered checks at selected flips, with a partial-erasure and a wrong-base control. Selective redraw is an untested proposal. |
 | Slide board tiles between squares | [Slide tiles between squares](slide-tiles.md) | [Slide tiles](../../examples/slide-tiles/README.md) on CoCo 1, 2, 2B and 3 in CG6, and on a CoCo 3 with a 6309 in the GIME 320×192 16-colour mode: both screens and the rendered picture at 24 flips. Draw times on the CoCo 3 measured in XRoar, not on hardware. A third screen is untested. |

@@ -39,6 +39,7 @@ Each example README gives the commands for that example.
 
 | Task | Example | Machines | Scope |
 | --- | --- | --- | --- |
+| Bounce a sprite | [Bouncing sprite](bouncing-sprite/README.md) | CoCo 1, 2, 2B, 3 | Four pixel offsets, two screens and field timing for a stock 6809. |
 | Fill a buffer or copy a band | [Stack blasting](stack-blasting/README.md) | CoCo 1, 2, 2B, 3 | Screen fills with stack and indexed stores, and a moving band copied with both stacks. |
 | Set up a graphics screen | [First screen](first-screen/README.md) | CoCo 1, 2, 2B, 3 | All eight VDG full-graphics modes, with the SAM and `$FF22` values and `PMODE` numbers. Rendered check of each mode. |
 | Select a colour set | [Palette swatches](palette-swatches/README.md) | CoCo 1, 2, 2B, 3 | `$FF22` CSS in CG6 and RG6, with the colour of each code. The evidence for the `xroar` and `xroar-coco3` palettes in `scripts/graphics.py`. |

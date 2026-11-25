@@ -141,6 +141,74 @@ Run each control on a separate copy of the example. Use
 3. Replace the band's return with `LEAS 1,S` and `RTS`. The condition
    code check must fail because the routine leaves the masks set.
 
+## Bounce a sprite
+
+**Our adaptation.** The [bouncing sprite][sprite] tests a one-pixel move.
+CG6 packs four pixels in a byte. Prepare four copies with the pixels shifted
+by zero, one, two, or three positions. Use `x / 4` for the byte address and
+`x AND 3` for the copy. Keep the top-to-bottom order of the rows.
+Reverse the groups within each row for the stack copy.
+[Motorola MC6847 data sheet, PDF 18–19][vdg]
+
+The two pages have separate previous positions. Each page sees the sprite
+two updates apart, so its byte address moves by at most one column.
+Pad each row with one blank byte at both ends. The new draw clears the old
+side on the overlapping rows. Clear only the old rows outside the new
+height.
+
+This works for one sprite on a flat background.
+Use a saved or persistent background for scenery.
+
+**Measured in the pinned XRoar.** The table gives the sixth erase and draw
+on the stock 6809. It excludes position updates and the wait for field sync.
+The rates are approximate picture updates per second.
+
+| Build | Sprite | Cycles | CoCo 1, 2, 2B | CoCo 3 |
+| --- | --- | ---: | ---: | ---: |
+| Main | 64 × 64 | 5,047 | 60 | 60 |
+| Large | 96 × 96 | 9,918 | 60 | 60 |
+| Tall | 100 × 120 | 12,549 | 60 | 60 |
+| Wide, early start | 116 × 115 | 14,145 | 60 | 60 |
+| Wide, delayed start | 116 × 115 | 14,145 | 30 | 60 |
+| Giant, early start | 100 × 132 | 13,787 | 60 | 60 |
+| Indexed | 100 × 120 | 22,416 | 30 | 30 |
+
+The indexed comparison uses unrolled loads and stores with fixed offsets.
+It draws the same pixels as the tall build. The stack copy saves 44%
+of its erase and draw time.
+
+The wide builds use the same draw routine.
+Starting at falling field sync gives the wide build more time on CoCo 1,
+2 and 2B. This uses the end of the active picture. Check the same timing
+before you use the early start with another video mode.
+[Motorola MC6847 data sheet, PDF 22][vdg]
+
+The wide build covers the most pixels in this test. Its four phases take
+14,720 bytes. Its draw leaves less than 1 ms of a field for the rest of
+the work. It has room for three horizontal steps. The giant build uses
+14,784 bytes and gives 19 horizontal steps.
+
+**Derived memory bound.** The four phases have 14,840 bytes after the
+pointer table. For a width divisible by four, each row takes
+`width / 4 + 3` bytes per phase. Check the heights that fit for each
+width up to 116 pixels. The maximum area in this layout is 116 × 115.
+
+The stack routine groups up to 32 rows in each loop. In the giant build,
+that change saves 253 cycles over a four-row loop. The main build uses
+fewer cycles and leaves more time for input, sound and game logic.
+
+The [sprite check][sprite] compares both screens, the rendered frame and
+the count of missed fields.
+
+To time the draw again, make an ignored copy.
+Set its checkpoint to `work_start`. Run `coco.py snapshot --frame 6 --video`.
+Repeat with `work_done`. Subtract the logged `COCO_CHECKPOINT` ticks.
+Divide by 16 for cycles.
+
+For the frame rate, compare consecutive hits at `published`. To test the
+checks, force phase zero or omit
+`erase_exposed`. The first breaks alignment. The second leaves a trail.
+
 ## Study BOING's selective restore
 
 **Disk inspection.** The examined Disk BASIC image contains `BOING.BIN`
@@ -206,3 +274,5 @@ of the two restore paths. Their share of BOING's frame time is open.
 [glen]: https://nowhereman999.wordpress.com/2017/09/16/optimizing-6809-assembly-code-part-3-stack-blasting-and-self-modifying-code/
 [boing]: https://thecoconation.com/the-coco-nation-news-stories-for-episode-471-june-27-2026-june-20-26/
 [archive]: https://web.archive.org/web/20251206165214/https://nowhereman999.wordpress.com/2017/09/16/optimizing-6809-assembly-code-part-3-stack-blasting-and-self-modifying-code/
+[sprite]: ../../examples/bouncing-sprite/README.md
+[vdg]: <https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847%20MOS%20Video%20Display%20Generator%20(Motorola).pdf>

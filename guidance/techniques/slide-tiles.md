@@ -75,7 +75,9 @@ work at the high rate. [Tepolt, PDF 62][tepolt-62] and [PDF 67][tepolt-67]
 **Published explanation.** `TFM` takes 6+3n cycles for n bytes.
 [HD63B09EP Technical Reference Guide, PDF 34][tfm] The 6309 starts in
 emulation mode. `LDMD #1` selects native mode. Read the passage before you
-use native mode with interrupts. [The 6309 Book, PDF 209][book]
+use native mode with interrupts. [The 6309 Book, PDF 209][book] The sources
+disagree about an interrupt during a `TFM`. Read the
+[open question](sound.md#open-question-tfm-on-a-real-6309).
 
 **Measured result.** Tile cost. A program drew 16 tiles of 26 bytes by 44
 rows at the squares of a 4×4 board in the 320×192 16-colour mode. A routine

@@ -168,6 +168,16 @@ At 7,584 samples a second, the handler uses 32.3% of the fast CPU clock and
 64.6% of the slow clock. The mixer output follows the tune on both GIME
 revisions, also after the tune repeats.
 
+**Measured result.** On a 6309 in native mode, the usual interrupt takes 65
+cycles, 27.6% of the fast clock. The main loop is also faster. Only `LDMD #1`
+is new. Without it, a 6309 has the speed of a 6809. Do not call BASIC or Disk
+BASIC in native mode. [6309 guide, PDF 7][native]
+
+**Measured result.** Long `TFM` copies run during the music in the pinned
+XRoar. Each interrupt adds 7 cycles to the copy. After 4,832 copies of 2,048
+bytes, no byte is lost. The handler must not use W. Two controls fail: a
+handler that changes W, and a `TFM` with FIRQ masked.
+
 Our measurements in the pinned XRoar differ from the PDF in these points:
 
 - The PDF's times need the fast clock, but its listing does not write to
@@ -208,6 +218,14 @@ not a specification.
 No report from a real 1987 GIME is known. For that revision, only Kowalski
 and XRoar support the later account. Record which account your timing uses.
 
+## Open question: TFM on a real 6309
+
+The 6309 guide says that an interrupt can stop a `TFM`. [PDF 12][firqend] *The
+6309 Book* says so on PDF 195 and 229, but PDF 230 says that interrupts wait
+for the end. XRoar obeys the first account. If the second is true, a long
+`TFM` stops the music. The example gives
+[a test for a real machine](../../examples/timer-music/README.md#test-tfm-on-a-real-6309).
+
 ## Apply the findings to a game
 
 These are our next steps, not a completed music engine:
@@ -243,7 +261,8 @@ has listened to these examples, and no physical CoCo result exists.
 - Simon Jonassen (player) and DYA (music), "CoCo 3 6809 GIME FIRQ Dual-Voice
   Synthesizer", a 4-page PDF, no date. The owner gave it to us. We read it on
   13 December 2026 and know no public address.
-- *HD63B09EP Technical Reference Guide* (`6309-technical-reference`), PDF 12.
+- *HD63B09EP Technical Reference Guide* (`6309-technical-reference`), PDF 7
+  and 12. Burke & Burke, *The 6309 Book* (`6309-book`), PDF 195, 229 and 230.
 - Tim Lindner, "CoCo 3 GIME Timer Tests", his web log, 12 May 2021
   ([Wayback copy](http://web.archive.org/web/20260519163613/https://tlindner.macmess.org/?p=762)),
   read 15 November 2026. The report of one person, with test programs and
@@ -265,6 +284,7 @@ The examples are our original work. They do not reproduce the magazine programs.
 [cartridge]: <https://colorcomputerarchive.com/repo/Documents/Magazines/Hot%20Coco%20(OCR)/HotCoCo-1985-06.pdf#page=75>
 [speechmanual]: <https://colorcomputerarchive.com/repo/Documents/Manuals/Hardware/Speech-Sound%20Cartridge%20(Tandy).pdf#page=10>
 [jonassen]: ../../examples/timer-music/README.md#sources
+[native]: <https://colorcomputerarchive.com/repo/Documents/Microprocessors/HD6309/HD63B09EP%20Technical%20Reference%20Guide.pdf#page=7>
 [firqend]: <https://colorcomputerarchive.com/repo/Documents/Microprocessors/HD6309/HD63B09EP%20Technical%20Reference%20Guide.pdf#page=12>
 [kowalski]: https://www.6809.org.uk/twilight/sock/gime.html
 [lindner]: https://tlindner.macmess.org/?p=762

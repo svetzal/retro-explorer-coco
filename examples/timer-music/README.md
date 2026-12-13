@@ -13,20 +13,25 @@ The example does not do these things:
 - return to BASIC
 
 The context fills one cell of the text screen for each row of the tune. It
-also counts the passes of the main loop, to measure the free CPU time.
+also counts the passes of the main loop, to measure the free CPU time. One
+variant keeps the 6309 instruction `TFM` busy in the main loop, as a test.
 
 The method is from Simon Jonassen's player. The owner of this starter gave us
 the 4-page PDF that describes it. The program and the tune here are our own
 version. For one steady tone, read [timer sound](../timer-sound/README.md).
 
-## Choose the CPU clock
+## Choose the CPU and its clock
 
-| Variant | CPU clock | Cycles in one sample period | CPU time of the handler | Free for the main loop |
-| --- | --- | --- | --- | --- |
-| (default) | Fast, 1.79 MHz | 236 | 32.3% | 67.7% |
-| `slow-clock` | Slow, 0.89 MHz | 118 | 64.6% | 35.4% |
+| Variant | CPU | CPU clock | Cycles in one sample period | CPU time of the handler | Free for the main loop |
+| --- | --- | --- | --- | --- | --- |
+| (default) | 6809 or 6309 | Fast, 1.79 MHz | 236 | 32.3% | 67.7% |
+| `slow-clock` | 6809 or 6309 | Slow, 0.89 MHz | 118 | 64.6% | 35.4% |
+| `native` | 6309 only | Fast, 1.79 MHz | 236 | 27.6% | 72.4% |
+| `native-copy` | 6309 only | Fast, 1.79 MHz | 236 | 30.6%, with the `TFM` restarts | 69.4% |
 
-- Both play the same samples at 7,584 Hz. Use the fast clock for a game.
+- All play the same samples at 7,584 Hz. Use the fast clock for a game.
+- Use `native` when your machine has a 6309. The default build also runs on a
+  6309, but at the same speed as on a 6809.
 - Use the slow clock only when other code needs it, such as BASIC's cassette
   and serial routines.
 - On the 1987 GIME the period is one count shorter: 235.5 or 117.75 cycles.
@@ -71,6 +76,8 @@ The example is the three `>>> EXAMPLE` parts of [main.asm](main.asm):
    3. Turn off the PIA FIRQ sources. BASIC leaves the cartridge source on.
    4. Write to `$FFD9` to select the fast CPU clock.
    5. Load DP with the page of the player.
+   6. For a 6309, use `LDMD #1` to select native mode. This is the only change
+      to the example.
 
 3. Start the timer interrupt.
    1. Write `JMP <handler` to `$FEF4`. The direct form takes 3 cycles.
@@ -88,6 +95,16 @@ Obey these rules in your program:
   and costs 2 cycles.
 - Keep the pages of the handler and the tune in the memory map.
 
+Obey these rules also on a 6309:
+
+- Do not use E, F or W in the handler. FIRQ does not save W, and an
+  interrupted `TFM` needs it.
+- Do not read an input port with `TFM` while the music plays. After an
+  interrupt, `TFM` reads its last byte again.
+- Do not call BASIC or Disk BASIC in native mode. IRQ and NMI push two more
+  bytes, and some routines depend on the size of the stack frame. Other
+  routines depend on the instruction times.
+
 To play your own tune, write the notes in [tune.txt](tune.txt).
 [prepare.py](prepare.py) changes them into steps at each build. The other parts
 of `main.asm` are context.
@@ -104,11 +121,16 @@ Start the commands in the starter folder. Close XRoar to stop the program.
 uv run python scripts/coco.py run examples/timer-music
 # Slow CPU clock
 uv run python scripts/coco.py run examples/timer-music --variant slow-clock
+# 6309 in native mode
+uv run python scripts/coco.py run examples/timer-music --variant native
+# 6309 in native mode, with TFM in the main loop
+uv run python scripts/coco.py run examples/timer-music --variant native-copy
 ```
 
 Add `--target coco3-1987` to a command to use the 1987 GIME.
 
-To check both variations on both GIME revisions, use this command:
+To check all the variations on a 6809 with both GIME revisions, and on a 6309
+with the 1986 GIME, use this command:
 
 ```sh
 uv run python scripts/coco.py check examples/timer-music
@@ -123,25 +145,55 @@ which holds the notes a second time:
 - The passes of the main loop in one row. They must agree with the cycles that
   the handler leaves free. The tolerance is 3 passes, or 0.11 cycles for each
   interrupt.
+- In `native-copy`, a block of 2,048 bytes and the count of all passes. Each
+  pass moves the block by one byte with one `TFM`, which lasts for about 37
+  interrupts. After 4,832 passes, each byte must be in its correct place. The
+  tolerance is 2 passes.
 - XRoar's mixer output. The last 1.5 seconds must follow the calculated DAC
   values with a correlation of at least 0.97. A timer period that is wrong by
   one count gives less than 0.3 at rows 41 and 482.
 - The 512 cells of the screen, for the context.
 
-Three negative controls in `scripts/coco_spec.py` change a copy of the example:
+Five negative controls in `scripts/coco_spec.py` change a copy of the example:
 
 | Change | Result |
 | --- | --- |
 | Read `$FF93` at the end of the handler | The fast build passes. The slow build loses one sample on each row, and the check fails. |
 | Use `LSRA` in place of `RORA` | The phases and the timing pass. The sound check fails. |
 | Reload value 471 | The check fails: the timing is wrong. |
+| Change W in the handler | `native-copy` fails: the block is wrong. |
+| Mask FIRQ during each `TFM` | `native-copy` fails: the tune is more than 20 times slower. |
 
 The check does not measure the time of each DAC write. The CPU completes its
 current instruction before it accepts an interrupt. Thus a long instruction in
 the main loop can move a sample by its length.
 
+The check shows how XRoar runs `TFM`. The sources do not agree about a real
+6309. The [next section](#test-tfm-on-a-real-6309) gives a test for it.
+
 The mixer output is XRoar's digital signal before the host audio driver. The
 check does not prove the sound on a television or a physical CoCo.
+
+## Test TFM on a real 6309
+
+This test needs a CoCo 3 with a 6309, Disk BASIC and a method to use a disk
+image. Make a disk image for each build:
+
+```sh
+uv run python scripts/coco.py disk examples/timer-music --target coco3-6309 \
+  --variant native
+uv run python scripts/coco.py disk examples/timer-music --target coco3-6309 \
+  --variant native-copy
+```
+
+The command prints the path of each image. Use each image in drive 0 and type
+`LOADM"TIMERMUS":EXEC`. Reset the computer to stop the program.
+
+1. Run `native` first. The tune must play, and the cells must fill 15 rows of
+   the text screen in 24 seconds. This shows that native mode works.
+2. Run `native-copy`. If it is the same, interrupts can stop a `TFM`.
+3. If `native-copy` fills less than one cell each second, interrupts wait for
+   the end of each `TFM`. Then divide long copies into short ones.
 
 ## Sources
 
@@ -177,8 +229,20 @@ The [sound guide](../../guidance/techniques/sound.md) gives the source links.
 - Leventhal, *6809 Assembly Language Programming*, Appendix C, PDF 553–555:
   the cycle counts.
 
-- *HD63B09EP Technical Reference Guide*, PDF 12: IRQ and FIRQ occur only after
-  the current instruction.
+- *HD63B09EP Technical Reference Guide*:
+  - PDF 5: `LDMD` bit 0 selects native mode. Bit 1 selects the FIRQ mode.
+  - PDF 7: the two more bytes on the stack, and the routines that can fail.
+  - PDF 12: IRQ and FIRQ occur only after the current instruction, but they
+    can interrupt `TFM`. It then reads its last byte again.
+  - PDF 20–34: the cycle counts in native mode.
+
+- Burke & Burke, *The 6309 Book*:
+  - PDF 201: FIRQ pushes only CC and PC when bit 1 of MD is 0.
+  - PDF 209: the 6309 starts in emulation mode.
+  - PDF 212: the FIRQ takes 10 cycles.
+  - PDF 195 and 229: `TFM` can be interrupted.
+  - PDF 230: interrupts wait for the end of `TFM`. This disagrees with the
+    other two pages and with the guide above.
 
 - John Kowalski, *GIME register reference*, `$FF91` and `$FF94`–`$FF95`:
   279.365 ns for each count, and the period on each GIME revision.
@@ -186,5 +250,9 @@ The [sound guide](../../guidance/techniques/sound.md) gives the source links.
 - Christian Petzold, Minuet in G major, BWV Anh. 114, bars 1–16. We wrote the
   notes from memory.
 
-Only the check establishes that the FIRQ entry takes 10 cycles in the pinned
-XRoar. A different value changes the count of the main loop.
+Only the check establishes these facts, for the pinned XRoar:
+
+- The FIRQ entry takes 10 cycles on a 6809. A different value changes the count
+  of the main loop.
+- An interrupt adds 7 cycles to a `TFM`. With 6 or 8 cycles, the count is wrong
+  by about 30 passes at row 482.

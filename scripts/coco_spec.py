@@ -1980,12 +1980,12 @@ class DescribeEquipmentInXRoar:
                     "saved_d ldd #0 ": "saved_d lda $FF93\n        ldd #0 ",
                     "std <saved_d+1 ": "std <saved_d+4 ",
                 },
-                "passes in a row",
+                "the main loop made",
             ),
             # LSRA drops the carry of the sum, so loud pairs of voices wrap around.
             ({"        rora ": "        lsra "}, "does not follow the tune"),
             # One more timer count changes the pitch and the tempo by 0.2%.
-            ({"RELOAD  equ 470": "RELOAD  equ 471"}, "passes in a row"),
+            ({"RELOAD  equ 470": "RELOAD  equ 471"}, "the main loop made"),
         ],
         ids=["late-release", "lost-carry", "wrong-reload"],
     )
@@ -2004,6 +2004,40 @@ class DescribeEquipmentInXRoar:
         source.write_text(text)
 
         assert coco.main(["check", str(player), "--target", "coco3-1986"]) == 1
+
+        assert message in capsys.readouterr().err
+
+    @pytest.mark.parametrize(
+        ("old", "new", "message"),
+        [
+            # FIRQ does not save W, which an interrupted TFM needs.
+            (
+                "handler std <saved_d+1 ",
+                "handler\n        ifdef COPY\n        decw\n        endc\n        std <saved_d+1 ",
+                "the block is wrong",
+            ),
+            # The music stops if interrupts wait for the end of each TFM.
+            (
+                "        tfm x+,y+\n",
+                "        orcc #$40\n        tfm x+,y+\n        andcc #$BF\n",
+                "the main loop made",
+            ),
+        ],
+        ids=["handler-changes-w", "tfm-not-interrupted"],
+    )
+    def should_reject_music_that_conflicts_with_tfm(
+        self, tmp_path: Path, old: str, new: str, message: str, capsys
+    ) -> None:
+        if not emulator_ready("coco3"):
+            pytest.skip("Native tools, CoCo 3 firmware or instrumented build tools are missing")
+        player = tmp_path / "timer-music-copy"
+        shutil.copytree(ROOT / "examples/timer-music", player)
+        source = player / "main.asm"
+        text = source.read_text()
+        assert text.count(old) == 1
+        source.write_text(text.replace(old, new))
+
+        assert coco.main(["check", str(player), "--target", "coco3-6309"]) == 1
 
         assert message in capsys.readouterr().err
 

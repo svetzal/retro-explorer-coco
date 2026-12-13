@@ -22,12 +22,32 @@ vdg = "gime1987"
 ram_kib = 128
 extended = "coco3.rom"   # XRoar loads the single CoCo 3 ROM as -extbas
 
+# The same machine with a 6309 and the 1986 GIME.
+[targets.coco3-6309]
+firmware = "coco3"
+machine = "coco3"
+cpu = "6309"
+tv = "ntsc"
+vdg = "gime1986"
+ram_kib = 128
+extended = "coco3.rom"   # XRoar loads the single CoCo 3 ROM as -extbas
+disk = "disk11.rom"      # only for "coco.py disk", to load it on a real machine
+
 [memory]
 at = { player = 0x3000 }   # the handler must stay inside one page
 
 # The main build selects the fast CPU clock. This one keeps BASIC's slow clock.
 [variants.slow-clock]
 defines = ["SLOW"]
+
+# These builds need a 6309. The second one runs TFM in the main loop.
+[variants.native]
+defines = ["NATIVE"]
+targets = ["coco3-6309"]
+
+[variants.native-copy]
+defines = ["NATIVE", "COPY"]
+targets = ["coco3-6309"]
 
 # Every check also records XRoar's mixer output; expected.py's verify_sound judges it.
 [capture]

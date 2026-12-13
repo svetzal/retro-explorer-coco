@@ -13,6 +13,9 @@
 * the instructions, a tune of ready-made steps, and a direct-page jump.
 * This program and its tune are our own version.
 *
+* The NATIVE builds need a 6309. They add one instruction, LDMD, to part 2.
+* The COPY build also keeps TFM busy in the main loop, as a test.
+*
 * Sources:
 *   Tepolt, Assembly Language Programming for the CoCo3:
 *     PDF 47-48: FIRQ pushes only CC and PC, and leads to $FEF4.
@@ -29,12 +32,17 @@
 *     counts in brackets. $0E is JMP direct.
 *   Color Basic Unravelled II, PDF 27: BASIC writes $37 to $FF23, so the
 *     cartridge FIRQ is on. It also makes $FF20 bits 7-1 outputs.
+*   HD63B09EP Technical Reference Guide, PDF 5, 7 and 12: LDMD bit 0 selects
+*     native mode. FIRQ still pushes only CC and PC. TFM can be interrupted.
+*     PDF 20-34: the cycle counts in native mode.
 *   Kowalski, GIME register reference, $FF94-$FF95: a period is the reload
 *     value plus 2 counts (1986 GIME) or plus 1 (1987 GIME).
 
 RELOAD  equ 470         472 counts of 279.365 ns: 7,584 samples a second
 HALFROW equ 190         a row is two half rows: 380 samples, 50 ms
 PAGE    equ $30         the direct page of the player
+block   equ $4000       the COPY build moves this block
+BLOCK   equ 2048
 
         org PAGE*256
 * >>> EXAMPLE 1 of 3: The FIRQ handler. It must stay inside one page.
@@ -44,7 +52,8 @@ PAGE    equ $30         the direct page of the player
 player
 handler std <saved_d+1  [5] FIRQ saves only CC and PC
 * Release the request first. If this handler runs late, the next request
-* then waits, and no sample is lost.
+* then waits, and no sample is lost. On a 6309, do not use E, F or W here:
+* FIRQ does not save W, and an interrupted TFM needs it.
         lda $FF93       [5]
 phase1  ldd #0          [3] voice 1: phase = phase + step
 step1   addd #0         [4]
@@ -89,6 +98,9 @@ player_end
 start
 * >>> EXAMPLE 2 of 3: Set up the sound, the CPU clock and the direct page.
         orcc #$50       mask IRQ and FIRQ
+        ifdef NATIVE
+        ldmd #1         6309 native mode, with the usual FIRQ
+        endc
 * Select the DAC in the audio mux.
         lda $FF01
         anda #$F7
@@ -122,6 +134,19 @@ clear   std ,x++
         cmpx #$0600
         blo clear
 
+        ifdef COPY
+* --- CONTEXT: fill a block with the numbers 0 to 250, again and again.
+        ldx #block
+        clrb
+fill    stb ,x+
+        incb
+        cmpb #251
+        blo filled
+        clrb
+filled  cmpx #block+BLOCK
+        blo fill
+        endc
+
 * >>> EXAMPLE 3 of 3: Start the timer interrupt.
 * JMP direct ($0E) at $FEF4 takes 3 cycles, one less than JMP extended.
         ldd #$0E00+(handler&$FF)
@@ -147,7 +172,20 @@ clear   std ,x++
         ldu #$0400      [3]
         lda #$AF        [2]
         ldy #0          [4]
-idle    leay 1,y        [5]
+idle
+        ifdef COPY
+* Move each byte of the block down one address, and the first byte to the
+* end. One TFM lasts for many interrupts. A lost byte stays lost.
+        pshs x,y
+        ldb block
+        stb block+BLOCK
+        ldx #block+1
+        ldy #block
+        ldw #BLOCK
+        tfm x+,y+
+        puls x,y
+        endc
+        leay 1,y        [5]
         cmpx <row+1     [6]
         beq idle        [3]
         sty passes      [7] for the check only
@@ -157,7 +195,10 @@ idle    leay 1,y        [5]
         bne drawn       [3]
         ldu #$0400      [3]
         eora #$30       [2]
-drawn   ldy #0          [4]
+drawn
+        ifndef COPY
+        ldy #0          [4] the COPY build counts all passes
+        endc
 * The check takes its snapshot here, after each new row.
 frame_ready
         bra idle        [3]

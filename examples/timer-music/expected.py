@@ -1,8 +1,9 @@
 """Independent model of the two-voice tune: phases, screen cells, free CPU time and sound.
 
 Written from the requirements in README.md and the cited sources, not from the
-assembly or tune.asm. Functions take the build variant: "" (fast CPU clock) or
-"slow-clock". Both must give the same samples; only the free CPU time differs.
+assembly or tune.asm. Functions take the build variant: "" (fast CPU clock),
+"slow-clock", "native" (6309 native mode) or "native-copy" (native mode, with TFM in
+the main loop). All must give the same samples; only the free CPU time differs.
 """
 
 import numpy as np
@@ -34,19 +35,36 @@ SAMPLES_PER_ROW = 380
 # register reference, $FF91 and $FF94-$FF95).
 TICK_HZ = 14_318_180
 RELOAD = 470
-EXTRA_COUNTS = {"coco3-1986": 2, "coco3-1987": 1}
+EXTRA_COUNTS = {"coco3-1986": 2, "coco3-1987": 1, "coco3-6309": 2}
 TUNED_FOR = "coco3-1986"
 # One CPU cycle is 8 ticks at the fast clock and 16 at the slow clock
 # (Tepolt, PDF 62: the fast clock doubles the speed).
-TICKS_PER_CYCLE = {"": 8, "slow-clock": 16}
+FAST_TICKS, SLOW_TICKS = 8, 16
+
+
+def ticks_per_cycle(variant: str) -> int:
+    return SLOW_TICKS if variant == "slow-clock" else FAST_TICKS
+
 
 # Handler cycles from Leventhal, Appendix C, PDF 553-555, plus 3 for JMP direct and 10
-# for the FIRQ entry. No source in this starter gives the 10: this check measures it.
-USUAL, HALF_ROW, NEW_ROW, NEW_PASS = 76, 91, 139, 142
-HANDLER_CYCLES_PER_ROW = 378 * USUAL + HALF_ROW + NEW_ROW
+# for the FIRQ entry. No source in this starter gives the 10 for the 6809: this check
+# measures it. The 6309 Book, PDF 212, gives 10 for the 6309.
+USUAL, HALF_ROW, NEW_ROW = 76, 91, 139
 # The main loop: LEAY 5, CMPX 6, BEQ 3. Drawing a cell: STY 7, STA 6, LDX 5, CMPX 4,
 # BNE 3, LDY 4, BRA 3.
 LOOP_CYCLES, DRAW_CYCLES = 14, 32
+# The same instructions in native mode (HD63B09EP Technical Reference Guide, PDF 20-34).
+NATIVE_USUAL, NATIVE_HALF_ROW, NATIVE_NEW_ROW = 65, 78, 119
+NATIVE_LOOP_CYCLES, NATIVE_DRAW_CYCLES = 12, 29
+# The TFM copy: PSHS 8, LDB 4, STB 4, LDX 3, LDY 4, LDW 4, TFM 6 + 3n, PULS 8.
+BLOCK = 2048
+TFM_CYCLES = 6 + 3 * BLOCK
+COPY_LOOP_CYCLES = 35 + TFM_CYCLES + NATIVE_LOOP_CYCLES
+COPY_DRAW_CYCLES = NATIVE_DRAW_CYCLES - 4
+# An interrupt makes TFM read its last byte again (the same guide, PDF 12): 1 cycle.
+# We deduce that it also starts again, 6 cycles. This check measures the sum.
+TFM_RESUME_CYCLES = 7
+COPY_PASS_TOLERANCE = 2
 PASS_TOLERANCE = 3
 
 # At reset, BASIC maps the executive pages $38-$3F (Tepolt, PDF 56). On this
@@ -105,21 +123,52 @@ def verify_ram(data: bytes, symbols: dict[str, int], frame: int, variant: str, t
     if actual != expected:
         raise ValueError(f"Row {frame}: the phases are {actual}, expected {expected}.")
 
-    cycles = (RELOAD + EXTRA_COUNTS[target]) * 4 / TICKS_PER_CYCLE[variant]
-    free = cycles * SAMPLES_PER_ROW - HANDLER_CYCLES_PER_ROW
-    passes = (free - DRAW_CYCLES) / LOOP_CYCLES
     counted = word(symbols["passes"])
-    if abs(counted - passes) > PASS_TOLERANCE:
+    period = (RELOAD + EXTRA_COUNTS[target]) * 4 / ticks_per_cycle(variant)
+    if variant == "native-copy":
+        verify_block(ram, symbols, counted, frame)
+        passes, tolerance = copy_passes(samples, frame, period), COPY_PASS_TOLERANCE
+    else:
+        passes, tolerance = passes_in_a_row(variant, period), PASS_TOLERANCE
+    if abs(counted - passes) > tolerance:
         raise ValueError(
-            f"Row {frame}: the main loop made {counted} passes in a row, expected {passes:.0f}."
+            f"Row {frame}: the main loop made {counted} passes, expected {passes:.0f}."
         )
 
 
-def correlation(sound, frame: int, target: str) -> float:
+def handler_cycles(native: bool) -> int:
+    """All the interrupts of one row."""
+    if native:
+        return 378 * NATIVE_USUAL + NATIVE_HALF_ROW + NATIVE_NEW_ROW
+    return 378 * USUAL + HALF_ROW + NEW_ROW
+
+
+def passes_in_a_row(variant: str, period: float) -> float:
+    native = variant == "native"
+    loop, draw = (NATIVE_LOOP_CYCLES, NATIVE_DRAW_CYCLES) if native else (LOOP_CYCLES, DRAW_CYCLES)
+    return (period * SAMPLES_PER_ROW - handler_cycles(native) - draw) / loop
+
+
+def copy_passes(samples: int, rows: int, period: float) -> float:
+    """All passes since the start. Nearly every interrupt comes during a TFM."""
+    resume = TFM_RESUME_CYCLES * TFM_CYCLES / COPY_LOOP_CYCLES
+    free = samples * (period - handler_cycles(native=True) / SAMPLES_PER_ROW - resume)
+    return (free - rows * COPY_DRAW_CYCLES) / COPY_LOOP_CYCLES
+
+
+def verify_block(ram: bytes, symbols: dict[str, int], passes: int, frame: int) -> None:
+    """Each pass moves the whole block by one byte, so one lost byte never goes away."""
+    first = [i % 251 for i in range(BLOCK)]
+    turn = passes % BLOCK
+    if ram[symbols["block"] :][:BLOCK] != bytes(first[turn:] + first[:turn]):
+        raise ValueError(f"Row {frame}: the block is wrong after {passes} TFM copies.")
+
+
+def correlation(sound, frame: int, target: str, latest: float) -> float:
     """Compare the mixer output with the model's DAC values, at the model's sample times.
 
-    The model has no free pitch or tempo: only the end of the recording can move, by
-    up to 2 ms. A wrong note, rate or row length puts the two signals out of step.
+    The model has no free pitch or tempo: only the end of the recording can move, up to
+    `latest` seconds. A wrong note, rate or row length puts the two signals out of step.
     """
     rate = sample_hz(target)
     seconds = min(1.5, (frame - 1) * SAMPLES_PER_ROW / rate)
@@ -129,7 +178,7 @@ def correlation(sound, frame: int, target: str) -> float:
     dac = (values.sum(axis=0) // 2 & 0xFC).astype(float)
     tail = sound.samples[-count:].astype(float)
     best = 0.0
-    for shift in np.arange(-0.002, 0.002, 1 / sound.rate / 2):
+    for shift in np.arange(-0.002, latest, 1 / sound.rate / 2):
         times = end / rate + shift - np.arange(count, 0, -1) / sound.rate
         model = dac[np.clip((times * rate).astype(int), 0, len(dac) - 1)]
         best = max(best, float(np.corrcoef(model, tail)[0, 1]))
@@ -141,7 +190,8 @@ def verify_sound(sound, frame: int, variant: str, target: str) -> dict[str, floa
     rms = float(np.std(sound.samples[-sound.rate // 25 :].astype(float) / 32768))
     if rms < MIN_AC_RMS:
         raise ValueError(f"Row {frame}: no tone in the mixer output (AC RMS {rms:.5f}).")
-    match = correlation(sound, frame, target)
+    # The main loop sees a new row only after a TFM, up to 5 ms late.
+    match = correlation(sound, frame, target, 0.007 if variant == "native-copy" else 0.002)
     if match < MIN_CORRELATION:
         raise ValueError(
             f"Row {frame}: the mixer output does not follow the tune (correlation {match:.3f})."

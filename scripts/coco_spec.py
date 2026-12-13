@@ -2041,6 +2041,23 @@ class DescribeEquipmentInXRoar:
 
         assert message in capsys.readouterr().err
 
+    def should_reject_a_gime_timer_started_before_its_low_byte(
+        self, tmp_path: Path, capsys
+    ) -> None:
+        if not emulator_ready("coco3"):
+            pytest.skip("Native tools, CoCo 3 firmware or instrumented build tools are missing")
+        detector = tmp_path / "gime-revision-copy"
+        shutil.copytree(ROOT / "examples/gime-revision", detector)
+        source = detector / "main.asm"
+        text = source.read_text()
+        low_first = "        sta $FF95\n        clr $FF94\n"
+        assert text.count(low_first) == 1
+        source.write_text(text.replace(low_first, "        clr $FF94\n        sta $FF95\n"))
+
+        assert coco.main(["check", str(detector), "--target", "coco3-1986"]) == 1
+
+        assert "timer events in a field, expected 87" in capsys.readouterr().err
+
     @pytest.fixture
     def tile_room(self, tmp_path: Path) -> Path:
         if not emulator_ready("coco1"):

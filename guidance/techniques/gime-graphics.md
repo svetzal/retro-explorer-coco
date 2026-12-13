@@ -118,6 +118,12 @@ Its negative control removes the shift and fails.
 Thus the mode setup is the same on both revisions. A program that counts
 timer ticks or times work to the raster must allow for the difference.
 
+**Our adaptation.** A program can find the revision from the timer. The
+[GIME revision example](../../examples/gime-revision/README.md) loads the value
+1 with the line input. It counts 88 timer events in a field on the 1986 GIME
+and 132 on the 1987 GIME in XRoar. Write `$FF95` before `$FF94`: the write to
+`$FF94` starts the timer with the old value of `$FF95`.
+
 ## Know what is verified
 
 The [gime-graphics example](../../examples/gime-graphics/README.md) check runs
@@ -159,6 +165,10 @@ CoCo 3.
 - **Format X.** Not checked.
 - **Revisions on hardware.** The 1987 short-line shift is XRoar's model. A
   capture from a physical 1987 GIME would settle it.
+- **Timer offset on hardware.** Only Sock's reference gives the offsets. The
+  GIME revision example has
+  [a test for a real machine](../../examples/gime-revision/README.md#test-a-real-machine).
+  Its count and the marks on the chip would settle it.
 
 ## Sources
 

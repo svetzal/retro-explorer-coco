@@ -55,6 +55,7 @@ Each example README gives the commands for that example.
 | Play sound from a timer interrupt | [Timer sound](timer-sound/README.md) | CoCo 3 | GIME timer FIRQ, with cooperative builds for comparison. |
 | Play a tune from a timer interrupt | [Timer music](timer-music/README.md) | CoCo 3 | Two sawtooth voices and a tune in the GIME timer FIRQ handler, at the fast or the slow CPU clock, and in 6309 native mode with `TFM` copies. Checks the sound, the free CPU time and the repeat. |
 | Set up a CoCo 3 graphics screen | [GIME graphics](gime-graphics/README.md) | CoCo 3 | Twenty GIME graphics modes and 192, 200 or 225 rows, at one physical address. 1986 and 1987 GIME, 128 and 512 KiB. Rendered check of each mode. |
+| Find the GIME revision | [GIME revision](gime-revision/README.md) | CoCo 3 | A subroutine that tells the 1986 GIME from the 1987 GIME by its timer period. Checked in XRoar only. |
 | Set up a CoCo 3 text screen | [Text addressing](text-addressing/README.md) | CoCo 3 | 32, 40, 64 and 80 columns at one physical address on 128 and 512 KiB. Rendered check of each width. |
 
 Most examples run unchanged on all three machines, because the CoCo 3 keeps

@@ -159,7 +159,8 @@ filled  cmpx #block+BLOCK
         sta $FF91
         sta $FF93
         lda $FF93
-* STD writes $FF94 and then $FF95. The check shows that the timer uses both.
+* STD writes $FF94 first, which starts the timer. Only the first period uses
+* the old value of $FF95. That does not matter for music.
         ldd #RELOAD
         std $FF94
         andcc #$BF      unmask FIRQ

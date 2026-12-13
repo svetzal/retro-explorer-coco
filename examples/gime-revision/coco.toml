@@ -1,0 +1,57 @@
+# Settings for scripts/coco.py. Paths are relative to this folder.
+source = "main.asm"
+
+# NTSC CoCo 3, 128 KiB. The tables differ in the GIME revision and the CPU.
+# The disk ROM is only for "coco.py disk", to load the program on a real machine.
+[targets.coco3-1986]
+firmware = "coco3"
+machine = "coco3"
+cpu = "6809"
+tv = "ntsc"
+vdg = "gime1986"
+ram_kib = 128
+extended = "coco3.rom"   # XRoar loads the single CoCo 3 ROM as -extbas
+disk = "disk11.rom"
+
+[targets.coco3-1987]
+firmware = "coco3"
+machine = "coco3"
+cpu = "6809"
+tv = "ntsc"
+vdg = "gime1987"
+ram_kib = 128
+extended = "coco3.rom"   # XRoar loads the single CoCo 3 ROM as -extbas
+disk = "disk11.rom"
+
+[targets.coco3-1986-6309]
+firmware = "coco3"
+machine = "coco3"
+cpu = "6309"
+tv = "ntsc"
+vdg = "gime1986"
+ram_kib = 128
+extended = "coco3.rom"   # XRoar loads the single CoCo 3 ROM as -extbas
+disk = "disk11.rom"
+
+[targets.coco3-1987-6309]
+firmware = "coco3"
+machine = "coco3"
+cpu = "6309"
+tv = "ntsc"
+vdg = "gime1987"
+ram_kib = 128
+extended = "coco3.rom"   # XRoar loads the single CoCo 3 ROM as -extbas
+disk = "disk11.rom"
+
+[memory]
+at = { start = 0x3000 }
+
+[disk]
+name = "GIMEID"
+
+# For the check only: where to take the snapshot.
+[check]
+checkpoint = "printed"
+frames = [1]
+unreachable = "count"    # a data label: executing it is a fault
+emulated_seconds = 8

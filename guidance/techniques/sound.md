@@ -142,6 +142,47 @@ pass the memory check:
 - Masking FIRQ during the clear stops the tone, and the sound check fails.
 - A handler that does not acknowledge `$FF93` never completes a redraw.
 
+## Play a tune from the timer interrupt
+
+Simon Jonassen's player puts two voices and the tune in one FIRQ handler.
+[Jonassen, 4-page PDF][jonassen] These are the ideas in it:
+
+- Each voice is a 16-bit phase and a step. The high byte is a sawtooth.
+- The phases, the steps and the saved registers are immediate operands in the
+  handler's own code. This is faster than variables.
+- The build changes notes into steps, so the handler needs no note table.
+- `RORA` averages the two voices and includes the carry.
+- The handler writes the DAC before it counts samples or reads the tune.
+- The player is in one page. DP points to it, also for the jump at `$FEF4`.
+
+The [timer-music example](../../examples/timer-music/README.md) is our version,
+with its own tune. It gives the settings, the memory cost and the rules for the
+main loop.
+
+```sh
+uv run python scripts/coco.py check examples/timer-music
+```
+
+**Measured result.** A usual interrupt takes 76 cycles. A new row takes 139.
+At 7,584 samples a second, the handler uses 32.3% of the fast CPU clock and
+64.6% of the slow clock. The mixer output follows the tune on both GIME
+revisions, also after the tune repeats.
+
+Our measurements in the pinned XRoar differ from the PDF in these points:
+
+- The PDF's times need the fast clock, but its listing does not write to
+  `$FFD9`. At BASIC's slow clock, the listing uses twice the CPU share.
+- Its listing reads `$FF93` at the end of the handler. At the slow clock, a new
+  row takes longer than one timer period, so one sample is lost each time. Read
+  `$FF93` first. It costs no more cycles. A negative control shows the loss.
+- It takes 470 as 235 cycles. The period is 236 cycles on the 1986 GIME and
+  235.5 on the 1987 GIME. The PDF's A4 is thus 438.5 or 439.4 Hz, not 440.3 Hz.
+- Its note table starts with a rest, so each column heading is one semitone
+  low. The step 3789 is under A#, but it is A.
+- It claims no jitter. The CPU completes its current instruction before it
+  accepts an interrupt, so the main loop moves each sample by some cycles.
+  [6309 guide, PDF 12][firqend]
+
 ## Resolve the timer-clock conflict
 
 Tandy PDF 12 and Tepolt PDF 50 describe a timer clock near 14 MHz. John
@@ -199,6 +240,10 @@ has listened to these examples, and no physical CoCo result exists.
   June 1985 (`hotcoco-1985-06`).
 - John Kowalski (SockMaster), *GIME register reference*, an author reference
   outside the archive.
+- Simon Jonassen (player) and DYA (music), "CoCo 3 6809 GIME FIRQ Dual-Voice
+  Synthesizer", a 4-page PDF, no date. The owner gave it to us. We read it on
+  13 December 2026 and know no public address.
+- *HD63B09EP Technical Reference Guide* (`6309-technical-reference`), PDF 12.
 - Tim Lindner, "CoCo 3 GIME Timer Tests", his web log, 12 May 2021
   ([Wayback copy](http://web.archive.org/web/20260519163613/https://tlindner.macmess.org/?p=762)),
   read 15 November 2026. The report of one person, with test programs and
@@ -219,5 +264,7 @@ The examples are our original work. They do not reproduce the magazine programs.
 [barden]: <https://colorcomputerarchive.com/repo/Documents/Magazines/Rainbow,%20The%20(OCR)/The%20Rainbow%20Vol.%2005%20No.%2008%20-%20March%201986.pdf#page=248>
 [cartridge]: <https://colorcomputerarchive.com/repo/Documents/Magazines/Hot%20Coco%20(OCR)/HotCoCo-1985-06.pdf#page=75>
 [speechmanual]: <https://colorcomputerarchive.com/repo/Documents/Manuals/Hardware/Speech-Sound%20Cartridge%20(Tandy).pdf#page=10>
+[jonassen]: ../../examples/timer-music/README.md#sources
+[firqend]: <https://colorcomputerarchive.com/repo/Documents/Microprocessors/HD6309/HD63B09EP%20Technical%20Reference%20Guide.pdf#page=12>
 [kowalski]: https://www.6809.org.uk/twilight/sock/gime.html
 [lindner]: https://tlindner.macmess.org/?p=762

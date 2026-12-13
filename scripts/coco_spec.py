@@ -1970,6 +1970,43 @@ class DescribeEquipmentInXRoar:
 
         assert "coco3-1986 did not reach 'frame_ready' 1 times" in capsys.readouterr().err
 
+    @pytest.mark.parametrize(
+        ("changes", "message"),
+        [
+            # Released last, the request that waits during a slow new row is lost.
+            (
+                {
+                    "        lda $FF93       [5]\n": "",
+                    "saved_d ldd #0 ": "saved_d lda $FF93\n        ldd #0 ",
+                    "std <saved_d+1 ": "std <saved_d+4 ",
+                },
+                "passes in a row",
+            ),
+            # LSRA drops the carry of the sum, so loud pairs of voices wrap around.
+            ({"        rora ": "        lsra "}, "does not follow the tune"),
+            # One more timer count changes the pitch and the tempo by 0.2%.
+            ({"RELOAD  equ 470": "RELOAD  equ 471"}, "passes in a row"),
+        ],
+        ids=["late-release", "lost-carry", "wrong-reload"],
+    )
+    def should_reject_a_broken_music_player(
+        self, tmp_path: Path, changes: dict[str, str], message: str, capsys
+    ) -> None:
+        if not emulator_ready("coco3"):
+            pytest.skip("Native tools, CoCo 3 firmware or instrumented build tools are missing")
+        player = tmp_path / "timer-music-copy"
+        shutil.copytree(ROOT / "examples/timer-music", player)
+        source = player / "main.asm"
+        text = source.read_text()
+        for old, new in changes.items():
+            assert text.count(old) == 1
+            text = text.replace(old, new)
+        source.write_text(text)
+
+        assert coco.main(["check", str(player), "--target", "coco3-1986"]) == 1
+
+        assert message in capsys.readouterr().err
+
     @pytest.fixture
     def tile_room(self, tmp_path: Path) -> Path:
         if not emulator_ready("coco1"):
